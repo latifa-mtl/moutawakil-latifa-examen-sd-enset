@@ -1,11 +1,13 @@
 package moutawakil.latifa.transferservice.command.controllers;
 
-
+import feign.FeignException;
 import lombok.AllArgsConstructor;
+import moutawakil.latifa.transferservice.clients.BeneficiaryRestClient;
 import moutawakil.latifa.transferservice.command.command.CreateTransferCommand;
 import moutawakil.latifa.transferservice.command.command.UpdateTransferStatusCommand;
 import moutawakil.latifa.transferservice.command.dto.TransferRequestDTO;
 import moutawakil.latifa.transferservice.common.enums.TransferStatus;
+import moutawakil.latifa.transferservice.common.exceptions.BeneficiaryNotFoundException;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.axonframework.eventsourcing.eventstore.EventStore;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +25,12 @@ public class TransferCommandController {
 
     private CommandGateway commandGateway;
     private EventStore eventStore;
+    private BeneficiaryRestClient beneficiaryRestClient;
 
     @PostMapping("/create")
     public CompletableFuture<String> createTransfer(@RequestBody TransferRequestDTO request) {
+        checkBeneficiaryExists(request.getBeneficiaryId());
+
         return commandGateway.send(new CreateTransferCommand(
                 UUID.randomUUID().toString(),
                 request.getBeneficiaryId(),
@@ -35,6 +40,19 @@ public class TransferCommandController {
                 LocalDateTime.now(),
                 request.getType()
         ));
+    }
+
+    /** Appel OpenFeign vers beneficiary-service */
+    private void checkBeneficiaryExists(String beneficiaryId) {
+        if (beneficiaryId == null || beneficiaryId.isBlank())
+            throw new IllegalArgumentException("Beneficiary id is required");
+        try {
+            beneficiaryRestClient.getBeneficiaryById(beneficiaryId);
+        } catch (FeignException.BadRequest | FeignException.NotFound e) {
+            throw new BeneficiaryNotFoundException(beneficiaryId);
+        } catch (FeignException e) {
+            throw new IllegalStateException("beneficiary-service is unavailable, try again later");
+        }
     }
 
     @PutMapping("/execute/{id}")
