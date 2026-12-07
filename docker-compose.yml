@@ -2,14 +2,17 @@ services:
   axonserver:
     image: 'axoniq/axonserver:latest'
     container_name: axonserver
+    hostname: axonserver
     environment:
       - 'AXONIQ_AXONSERVER_STANDALONE=TRUE'
+      - 'AXONIQ_AXONSERVER_NAME=axonserver'
+      - 'AXONIQ_AXONSERVER_HOSTNAME=localhost'
     ports:
       - '8024:8024'
       - '8124:8124'
     volumes:
-      - exam-axon-data:/axonserver/data
-      - exam-axon-events:/axonserver/events
+      - exam-axon-data-v2:/axonserver/data
+      - exam-axon-events-v2:/axonserver/events
     networks:
       - bank-net
 
@@ -22,6 +25,7 @@ services:
       - 'POSTGRES_USER=admin'
     volumes:
       - exam-postgres-data:/var/lib/postgresql/data
+      - ./postgres-init/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - '5432:5432'
     networks:
@@ -44,6 +48,8 @@ services:
 volumes:
   exam-axon-data:
   exam-axon-events:
+  exam-axon-data-v2:
+  exam-axon-events-v2:
   exam-postgres-data:
   exam-pgadmin-data:
 
