@@ -1,0 +1,52 @@
+services:
+  axonserver:
+    image: 'axoniq/axonserver:latest'
+    container_name: axonserver
+    environment:
+      - 'AXONIQ_AXONSERVER_STANDALONE=TRUE'
+    ports:
+      - '8024:8024'
+      - '8124:8124'
+    volumes:
+      - exam-axon-data:/axonserver/data
+      - exam-axon-events:/axonserver/events
+    networks:
+      - bank-net
+
+  postgres:
+    image: 'postgres:17'
+    container_name: exam-postgres
+    environment:
+      - 'POSTGRES_DB=beneficiary_db'
+      - 'POSTGRES_PASSWORD=1234'
+      - 'POSTGRES_USER=admin'
+    volumes:
+      - exam-postgres-data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    networks:
+      - bank-net
+
+  pgadmin4:
+    image: dpage/pgadmin4
+    container_name: exam-pgadmin
+    restart: always
+    ports:
+      - '8088:80'
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: azer
+    volumes:
+      - exam-pgadmin-data:/var/lib/pgadmin
+    networks:
+      - bank-net
+
+volumes:
+  exam-axon-data:
+  exam-axon-events:
+  exam-postgres-data:
+  exam-pgadmin-data:
+
+networks:
+  bank-net:
+    driver: bridge
